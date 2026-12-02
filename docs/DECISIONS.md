@@ -375,3 +375,11 @@ queue worker, dan scheduler. Entrypoint meng-cache config dari `.env.docker` (ti
   https (tanpa ini: Mixed Content, CSS/JS diblokir browser). Aman karena port 8004 hanya di-bind ke `127.0.0.1`.
 - Tanpa Mailpit: trial memakai SMTP asli + `ESLIP_MAIL_OVERRIDE_TO`.
 - Image belum di-build di mesin development (Docker tidak terpasang) — build pertama di server.
+
+## D-047 — Cap PT melintang & keterangan sistem di slip · accepted · Fase 9
+Tambahan di luar slip lama (permintaan user). Setiap slip PDF (semua perusahaan, semua template) diberi:
+- **Cap melintang**: nama PT (huruf besar) dengan bingkai ganda ala stempel, diputar 25°, warna biru
+  transparan 13%, digambar paling awal sehingga berada di belakang isi slip. Font mengecil otomatis bila nama
+  PT lebih lebar dari 130 mm. Dibuat dari teks, bukan gambar cap yang diunggah.
+- **Keterangan** di bawah halaman (`payslip.system_note`): slip dibuat dan dicetak melalui sistem dan sudah
+  diberi watermark, sehingga tidak memerlukan cap dan tanda tangan perusahaan.

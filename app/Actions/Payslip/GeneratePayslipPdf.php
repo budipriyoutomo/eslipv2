@@ -33,6 +33,14 @@ final readonly class GeneratePayslipPdf
 
     private const float RIGHT = 200;
 
+    private const float STAMP_FONT_SIZE = 40;
+
+    /** Widest the stamp text may get (mm) before the font is shrunk to fit. */
+    private const float STAMP_MAX_WIDTH = 130;
+
+    /** @var array{int, int, int} */
+    private const array STAMP_COLOR = [0, 51, 153];
+
     public function __construct(private TemplateResolver $templates) {}
 
     /**
@@ -54,10 +62,13 @@ final readonly class GeneratePayslipPdf
         }
 
         $pdf->AddPage();
+        // Drawn first so the slip content prints on top of it.
+        $this->stamp($pdf, $company);
         $this->header($pdf, $company);
         $this->identity($pdf, $payslip);
         $this->body($pdf, $template, $payslip);
         $this->totals($pdf, $template, $payslip, $company);
+        $this->systemNote($pdf);
 
         return $pdf->Output('', 'S');
     }
@@ -210,6 +221,62 @@ final readonly class GeneratePayslipPdf
         $pdf->Cell(40, 6, __('payslip.take_home_pay'), 0, 0, 'L');
         $pdf->Cell(40, 6, ' = '.Money::format($payslip->take_home_pay), 0, 0, 'L');
         $pdf->Cell(0, 6, $place === '' ? $date : "{$place}, {$date}", 0, 1, 'R');
+    }
+
+    /**
+     * Faded, diagonal company-name stamp behind the slip content (watermark).
+     * Not in the legacy slip; replaces the company seal and signature (D-047).
+     */
+    private function stamp(TCPDF $pdf, Company $company): void
+    {
+        $name = mb_strtoupper(trim($company->name));
+        if ($name === '') {
+            return;
+        }
+
+        $size = self::STAMP_FONT_SIZE;
+        $pdf->SetFont('helvetica', 'B', $size);
+        $width = $pdf->GetStringWidth($name);
+        if ($width > self::STAMP_MAX_WIDTH) {
+            $size *= self::STAMP_MAX_WIDTH / $width;
+            $pdf->SetFont('helvetica', 'B', $size);
+            $width = $pdf->GetStringWidth($name);
+        }
+
+        $height = $size * 25.4 / 72 * 1.2;
+        [$cx, $cy] = [105.0, 77.0];
+        $lineWidth = $pdf->GetLineWidth();
+
+        $pdf->StartTransform();
+        $pdf->Rotate(25, $cx, $cy);
+        $pdf->SetAlpha(0.13);
+        $pdf->SetTextColor(...self::STAMP_COLOR);
+        $pdf->SetDrawColor(...self::STAMP_COLOR);
+
+        // Double frame, like a rubber stamp.
+        $pdf->SetLineWidth(1.0);
+        $pdf->Rect($cx - $width / 2 - 6, $cy - $height / 2 - 4, $width + 12, $height + 8);
+        $pdf->SetLineWidth(0.4);
+        $pdf->Rect($cx - $width / 2 - 4, $cy - $height / 2 - 2, $width + 8, $height + 4);
+
+        $pdf->SetXY($cx - $width / 2 - 1, $cy - $height / 2);
+        $pdf->Cell($width + 2, $height, $name, 0, 0, 'C', false, '', 0, false, 'T', 'M');
+
+        $pdf->StopTransform();
+        $pdf->SetAlpha(1);
+        $pdf->SetTextColor(0);
+        $pdf->SetDrawColor(0);
+        $pdf->SetLineWidth($lineWidth);
+    }
+
+    /** Footer note pinned to the bottom of the page. */
+    private function systemNote(TCPDF $pdf): void
+    {
+        $pdf->SetAutoPageBreak(false);
+        $pdf->SetFont('helvetica', 'I', 7);
+        $pdf->SetY(max($pdf->GetY() + 2, 131));
+        $pdf->MultiCell(0, 3.5, __('payslip.system_note'), 0, 'C');
+        $pdf->SetAutoPageBreak(true, 10);
     }
 
     private function rule(TCPDF $pdf): void

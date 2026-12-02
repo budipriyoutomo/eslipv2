@@ -12,6 +12,7 @@ return [
     'total_deductions' => 'TOTAL POTONGAN',
     'take_home_pay' => 'TAKE HOME PAY',
     'period' => 'Periode',
+    'system_note' => 'Slip gaji ini dibuat dan dicetak melalui sistem dan sudah diberi watermark, sehingga tidak memerlukan Cap dan Tanda Tangan Perusahaan.',
 
     'fields' => [
         // Identity

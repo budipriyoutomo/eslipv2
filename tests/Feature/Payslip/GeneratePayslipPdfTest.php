@@ -168,3 +168,21 @@ it('does not embed the TCPDF branding link', function (): void {
 
     expect($text)->not->toContain('TCPDF');
 });
+
+it('stamps the company name diagonally and adds the system note', function (): void {
+    $binary = app(GeneratePayslipPdf::class)->handle(standardPayslip(), protect: false);
+    $text = pdfText($binary);
+
+    expect($text)->toContain('PT SUMBER RASA')
+        ->and(preg_replace('/\s+/', ' ', $text))->toContain('tidak memerlukan Cap dan Tanda Tangan Perusahaan')
+        ->and((new Parser)->parseContent($binary)->getPages())->toHaveCount(1);
+});
+
+it('keeps a very long company name on one page', function (): void {
+    $binary = app(GeneratePayslipPdf::class)->handle(
+        standardPayslip(['name' => 'PT Sumber Rasa Makmur Sejahtera Abadi Sentosa Nusantara Indonesia Raya']),
+        protect: false,
+    );
+
+    expect((new Parser)->parseContent($binary)->getPages())->toHaveCount(1);
+});
